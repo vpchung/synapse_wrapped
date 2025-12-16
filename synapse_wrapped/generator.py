@@ -45,6 +45,26 @@ from synapse_wrapped.visualizations import (
 )
 
 
+def safe_int(value, default=0):
+    """Safely convert a value to int, handling NaN and None cases."""
+    if pd.isna(value) or value is None:
+        return default
+    try:
+        return int(value)
+    except (ValueError, TypeError):
+        return default
+
+
+def safe_float(value, default=0.0):
+    """Safely convert a value to float, handling NaN and None cases."""
+    if pd.isna(value) or value is None:
+        return default
+    try:
+        return float(value)
+    except (ValueError, TypeError):
+        return default
+
+
 def get_html_template() -> str:
     """Return the HTML template for the wrapped visualization - Spotify Wrapped style."""
     return """
@@ -2916,9 +2936,16 @@ def generate_wrapped(
     files_query = query_user_files_downloaded(user_id, start_date, end_date)
     files_df = get_data_from_snowflake(files_query, snowflake_config)
     files_df.columns = files_df.columns.str.lower()
-    file_count = int(files_df.iloc[0]['file_count']) if not files_df.empty and 'file_count' in files_df.columns else 0
-    total_size = int(files_df.iloc[0]['total_size_bytes']) if not files_df.empty and 'total_size_bytes' in files_df.columns else 0
-    
+    file_count = (
+        safe_int(files_df.iloc[0]["file_count"])
+        if not files_df.empty and "file_count" in files_df.columns
+        else 0
+    )
+    total_size = (
+        safe_int(files_df.iloc[0]["total_size_bytes"])
+        if not files_df.empty and "total_size_bytes" in files_df.columns
+        else 0
+    )
     # Top projects (now top 10, filtering invalid ones)
     top_projects_query = query_user_top_projects(user_id, start_date, end_date, limit=15)  # Get extra to filter
     top_projects_df = get_data_from_snowflake(top_projects_query, snowflake_config)
@@ -2935,8 +2962,11 @@ def generate_wrapped(
     active_days_query = query_user_active_days(user_id, start_date, end_date)
     active_days_df = get_data_from_snowflake(active_days_query, snowflake_config)
     active_days_df.columns = active_days_df.columns.str.lower()
-    active_days = int(active_days_df.iloc[0]['active_days']) if not active_days_df.empty and 'active_days' in active_days_df.columns else 0
-    
+    active_days = (
+        safe_int(active_days_df.iloc[0]["active_days"])
+        if not active_days_df.empty and "active_days" in active_days_df.columns
+        else 0
+    )
     # Activity by date for heatmap
     activity_query = query_user_activity_by_date(user_id, start_date, end_date)
     activity_df = get_data_from_snowflake(activity_query, snowflake_config)
@@ -3019,8 +3049,13 @@ def generate_wrapped(
     hourly_data = []
     if not hourly_df.empty:
         for _, row in hourly_df.iterrows():
-            hourly_data.append({'hour': int(row.get('hour_of_day', 0)), 'count': int(row.get('download_count', 0))})
-    
+            hourly_data.append(
+                {
+                    "hour": safe_int(row.get("hour_of_day", 0)),
+                    "count": safe_int(row.get("download_count", 0)),
+                }
+            )
+
     # Monthly growth data
     monthly_growth_data = []
     if not monthly_size_df.empty:
@@ -3034,11 +3069,14 @@ def generate_wrapped(
     total_downloads_tp = 1
     night_downloads = early_downloads = weekend_downloads = weekday_downloads = 0
     if not time_patterns_df.empty:
-        total_downloads_tp = int(time_patterns_df.iloc[0].get('total_downloads', 1)) or 1
-        night_downloads = int(time_patterns_df.iloc[0].get('night_downloads', 0) or 0)
-        early_downloads = int(time_patterns_df.iloc[0].get('early_downloads', 0) or 0)
-        weekend_downloads = int(time_patterns_df.iloc[0].get('weekend_downloads', 0) or 0)
-    
+        total_downloads_tp = (
+            safe_int(time_patterns_df.iloc[0].get("total_downloads", 1)) or 1
+        )
+        night_downloads = safe_int(time_patterns_df.iloc[0].get("night_downloads", 0))
+        early_downloads = safe_int(time_patterns_df.iloc[0].get("early_downloads", 0))
+        weekend_downloads = safe_int(
+            time_patterns_df.iloc[0].get("weekend_downloads", 0)
+        )
     night_owl_score = round((night_downloads / total_downloads_tp) * 100, 1)
     early_bird_score = round((early_downloads / total_downloads_tp) * 100, 1)
     weekend_score = round((weekend_downloads / total_downloads_tp) * 100, 1)
@@ -3060,25 +3098,39 @@ def generate_wrapped(
     if not busiest_day_df.empty:
         bd_date = busiest_day_df.iloc[0].get('busiest_date')
         if bd_date:
-            busiest_day_date = bd_date.strftime('%B %d') if hasattr(bd_date, 'strftime') else str(bd_date)[:10]
-        busiest_day_downloads = int(busiest_day_df.iloc[0].get('download_count', 0) or 0)
-        busiest_day_size = format_bytes(int(busiest_day_df.iloc[0].get('total_size_bytes', 0) or 0))
-    
+        busiest_day_downloads = safe_int(
+            busiest_day_df.iloc[0].get("download_count", 0)
+        )
+        busiest_day_size = format_bytes(
+            safe_int(busiest_day_df.iloc[0].get("total_size_bytes", 0))
+        )
+
     # Largest download info
     largest_file_size, largest_file_name, largest_file_project = "N/A", "Unknown", ""
     if not largest_download_df.empty:
-        lf_size = largest_download_df.iloc[0].get('content_size', 0)
-        if lf_size:
-            largest_file_size = format_bytes(int(lf_size))
-        largest_file_name = str(largest_download_df.iloc[0].get('file_name', 'Unknown'))[:60]
-        largest_file_project = str(largest_download_df.iloc[0].get('project_name', ''))[:40]
-    
+        if lf_size and not pd.isna(lf_size):
+            largest_file_size = format_bytes(safe_int(lf_size))
+        largest_file_name = str(
+            largest_download_df.iloc[0].get("file_name", "Unknown")
+        )[:60]
+        largest_file_project = str(largest_download_df.iloc[0].get("project_name", ""))[
+            :40
+        ]
+
     # Average file sizes comparison
-    platform_avg = float(platform_avg_df.iloc[0].get('avg_file_size', 0) or 0) if not platform_avg_df.empty else 0
-    user_avg = float(user_avg_df.iloc[0].get('avg_file_size', 0) or 0) if not user_avg_df.empty else 0
-    platform_avg_size = format_bytes(int(platform_avg)) if platform_avg else "N/A"
-    user_avg_size = format_bytes(int(user_avg)) if user_avg else "N/A"
-    
+    platform_avg = (
+        safe_float(platform_avg_df.iloc[0].get("avg_file_size", 0))
+        if not platform_avg_df.empty
+        else 0
+    )
+    user_avg = (
+        safe_float(user_avg_df.iloc[0].get("avg_file_size", 0))
+        if not user_avg_df.empty
+        else 0
+    )
+    platform_avg_size = format_bytes(safe_int(platform_avg)) if platform_avg else "N/A"
+    user_avg_size = format_bytes(safe_int(user_avg)) if user_avg else "N/A"
+
     if platform_avg > 0:
         comparison_ratio = user_avg / platform_avg
         comparison_percent = min(comparison_ratio * 50, 100)
@@ -3093,10 +3145,22 @@ def generate_wrapped(
         comparison_ratio = 1.0
     
     # Power user ranking and access badges
-    percentile_rank = float(ranking_df.iloc[0].get('percentile_rank', 1.0) or 1.0) * 100 if not ranking_df.empty else 100.0
-    controlled_projects = int(access_req_df.iloc[0].get('controlled_projects', 0) or 0) if not access_req_df.empty else 0
-    open_projects = int(access_req_df.iloc[0].get('open_projects', 0) or 0) if not access_req_df.empty else 0
-    
+    percentile_rank = (
+        safe_float(ranking_df.iloc[0].get("percentile_rank", 1.0), 1.0) * 100
+        if not ranking_df.empty
+        else 100.0
+    )
+    controlled_projects = (
+        safe_int(access_req_df.iloc[0].get("controlled_projects", 0))
+        if not access_req_df.empty
+        else 0
+    )
+    open_projects = (
+        safe_int(access_req_df.iloc[0].get("open_projects", 0))
+        if not access_req_df.empty
+        else 0
+    )
+
     # Generate component HTML for the new template
     top_projects_html = generate_top_projects_html(top_projects_df.head(10))
     top_collaborators_html = generate_top_collaborators_html(collaborators_df)
@@ -3127,7 +3191,7 @@ def generate_wrapped(
     if type_col and count_col and not creations_df.empty:
         for _, row in creations_df.iterrows():
             node_type = str(row[type_col]).lower()
-            count = int(row[count_col])
+            count = safe_int(row[count_col])
             if node_type == 'project':
                 projects_created = count
             elif node_type == 'file':
