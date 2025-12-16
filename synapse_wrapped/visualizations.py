@@ -14,6 +14,16 @@ import plotly.graph_objects as go
 from wordcloud import WordCloud
 
 
+def safe_int(value, default=0):
+    """Safely convert a value to int, handling NaN and None cases."""
+    if pd.isna(value) or value is None:
+        return default
+    try:
+        return int(value)
+    except (ValueError, TypeError):
+        return default
+
+
 def format_bytes(bytes_value: int) -> str:
     """Format bytes to human-readable format."""
     for unit in ['B', 'KB', 'MB', 'GB', 'TB']:
@@ -194,7 +204,7 @@ def create_creations_card(creations_df: pd.DataFrame) -> str:
             </div>
             """
     
-    total_creations = int(creations_df[count_col].sum())
+    total_creations = safe_int(creations_df[count_col].sum())
     
     # Find node_type column
     type_col = None
@@ -204,9 +214,21 @@ def create_creations_card(creations_df: pd.DataFrame) -> str:
             break
     
     if type_col:
-        projects = int(creations_df[creations_df[type_col] == 'project'][count_col].sum()) if len(creations_df[creations_df[type_col] == 'project']) > 0 else 0
-        files = int(creations_df[creations_df[type_col] == 'file'][count_col].sum()) if len(creations_df[creations_df[type_col] == 'file']) > 0 else 0
-        tables = int(creations_df[creations_df[type_col] == 'table'][count_col].sum()) if len(creations_df[creations_df[type_col] == 'table']) > 0 else 0
+        projects = (
+            safe_int(creations_df[creations_df[type_col] == "project"][count_col].sum())
+            if len(creations_df[creations_df[type_col] == "project"]) > 0
+            else 0
+        )
+        files = (
+            safe_int(creations_df[creations_df[type_col] == "file"][count_col].sum())
+            if len(creations_df[creations_df[type_col] == "file"]) > 0
+            else 0
+        )
+        tables = (
+            safe_int(creations_df[creations_df[type_col] == "table"][count_col].sum())
+            if len(creations_df[creations_df[type_col] == "table"]) > 0
+            else 0
+        )
     else:
         # If we can't find node_type, just show total
         projects = files = tables = 0
