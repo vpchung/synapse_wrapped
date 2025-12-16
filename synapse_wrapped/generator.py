@@ -3098,6 +3098,11 @@ def generate_wrapped(
     if not busiest_day_df.empty:
         bd_date = busiest_day_df.iloc[0].get('busiest_date')
         if bd_date:
+            busiest_day_date = (
+                bd_date.strftime("%B %d")
+                if hasattr(bd_date, "strftime")
+                else str(bd_date)[:10]
+            )
         busiest_day_downloads = safe_int(
             busiest_day_df.iloc[0].get("download_count", 0)
         )
