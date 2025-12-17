@@ -1576,10 +1576,10 @@ def get_html_template() -> str:
             </div>
         </div>
         
-        <!-- Slide 14: Summary -->
-        <div class="slide final-slide" data-slide="14">
+        <!-- Slide 15: Summary -->
+        <div class="slide final-slide" data-slide="15">
             <div class="slide-content">
-                <h2 class="animate-in">That's a Wrap!</h2>
+                <h2 class="animate-in">That's a Wrap for {year}!</h2>
                 <div class="tagline animate-in">Here's to another year of groundbreaking research</div>
                 <div class="stats-summary">
                     <div class="stat-item animate-in">
@@ -1597,6 +1597,10 @@ def get_html_template() -> str:
                     <div class="stat-item animate-in">
                         <div class="stat-value">{total_creations}</div>
                         <div class="stat-label">Items Created</div>
+                    </div>
+                    <div class="stat-item animate-in">
+                        <div class="stat-value">{submissions_count}</div>
+                        <div class="stat-label">Challenge Submissions</div>
                     </div>
                 </div>
                 <div class="slide-footer animate-in">
