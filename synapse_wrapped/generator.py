@@ -33,6 +33,10 @@ from synapse_wrapped.queries import (
     query_platform_download_ranking,
     query_user_access_requirements,
 )
+from synapse_wrapped.challenges_queries import (
+    query_user_evaluations_created,
+    query_user_submissions_submitted,
+)
 from synapse_wrapped.utils import get_data_from_snowflake, close_all_sessions
 from synapse_wrapped.visualizations import (
     create_active_days_card,
@@ -997,6 +1001,54 @@ def get_html_template() -> str:
             margin-top: 5px;
         }
         
+        /* Challenge Metrics */
+        .challenge-metrics {
+            display: flex;
+            justify-content: center;
+            gap: 60px;
+            margin: 50px auto;
+            flex-wrap: wrap;
+        }
+        
+        .challenge-stat {
+            text-align: center;
+            padding: 40px;
+            background: linear-gradient(135deg, rgba(18, 18, 26, 0.9), rgba(30, 30, 46, 0.7));
+            border: 2px solid var(--neon-cyan);
+            border-radius: 25px;
+            min-width: 250px;
+            box-shadow: 0 0 30px rgba(0, 255, 247, 0.2);
+            transition: all 0.3s ease;
+        }
+        
+        .challenge-stat:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 0 40px rgba(0, 255, 247, 0.4);
+            border-color: var(--neon-magenta);
+        }
+        
+        .challenge-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            filter: drop-shadow(0 0 10px rgba(0, 255, 247, 0.5));
+        }
+        
+        .challenge-number {
+            font-family: 'Orbitron', monospace;
+            font-size: 3.5rem;
+            font-weight: 700;
+            color: var(--neon-cyan);
+            text-shadow: 0 0 20px rgba(0, 255, 247, 0.5);
+            margin-bottom: 15px;
+        }
+        
+        .challenge-label {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+        
         /* Badges */
         .badges-container {
             display: flex;
@@ -1495,8 +1547,27 @@ def get_html_template() -> str:
             </div>
         </div>
         
-        <!-- Slide 13: Your Badges -->
+        <!-- Slide 13: Challenge Metrics -->
         <div class="slide" data-slide="13">
+            <div class="slide-content">
+                <div class="metric-label animate-in">Up to the Challenge!</div>
+                <div class="challenge-metrics animate-in">
+                    <div class="challenge-stat">
+                        <div class="challenge-icon">🏆</div>
+                        <div class="challenge-number">{submissions_count}</div>
+                        <div class="challenge-label">Submissions Made</div>
+                    </div>
+                    <div class="challenge-stat">
+                        <div class="challenge-icon">📋</div>
+                        <div class="challenge-number">{evaluations_created}</div>
+                        <div class="challenge-label">Evaluation Queues Created</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Slide 14: Your Badges -->
+        <div class="slide" data-slide="14">
             <div class="slide-content">
                 <div class="metric-label animate-in">Your Badges</div>
                 <div class="badges-container animate-in">
