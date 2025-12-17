@@ -3113,6 +3113,7 @@ def generate_wrapped(
     # Largest download info
     largest_file_size, largest_file_name, largest_file_project = "N/A", "Unknown", ""
     if not largest_download_df.empty:
+        lf_size = largest_download_df.iloc[0].get("content_size", 0)
         if lf_size and not pd.isna(lf_size):
             largest_file_size = format_bytes(safe_int(lf_size))
         largest_file_name = str(
