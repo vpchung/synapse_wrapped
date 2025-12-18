@@ -3086,7 +3086,24 @@ def generate_wrapped(
     access_req_query = query_user_access_requirements(user_id, start_date, end_date)
     access_req_df = get_data_from_snowflake(access_req_query, snowflake_config)
     access_req_df.columns = access_req_df.columns.str.lower()
-    
+
+    # Challenge metrics
+    evaluations_query = query_user_evaluations_created(user_id, start_date, end_date)
+    evaluations_df = get_data_from_snowflake(evaluations_query, snowflake_config)
+    evaluations_df.columns = evaluations_df.columns.str.lower()
+    evaluations_created = 0
+    if not evaluations_df.empty and "queues_created" in evaluations_df.columns:
+        val = evaluations_df.iloc[0]["queues_created"]
+        evaluations_created = int(val) if not pd.isna(val) else 0
+
+    submissions_query = query_user_submissions_submitted(user_id, start_date, end_date)
+    submissions_df = get_data_from_snowflake(submissions_query, snowflake_config)
+    submissions_df.columns = submissions_df.columns.str.lower()
+    submissions_count = 0
+    if not submissions_df.empty and "submissions_count" in submissions_df.columns:
+        val = submissions_df.iloc[0]["submissions_count"]
+        submissions_count = int(val) if not pd.isna(val) else 0
+
     # Process new data for additional slides
     from synapse_wrapped.visualizations import format_bytes
     
@@ -3296,7 +3313,13 @@ def generate_wrapped(
     html_content = html_content.replace("{comparison_percent}", str(int(comparison_percent)))
     html_content = html_content.replace("{size_comparison_text}", size_comparison_text)
     html_content = html_content.replace("{badges_html}", badges_html)
-    
+
+    # Challenge metrics
+    html_content = html_content.replace("{submissions_count}", f"{submissions_count:,}")
+    html_content = html_content.replace(
+        "{evaluations_created}", f"{evaluations_created:,}"
+    )
+
     # Create a friendly timezone display name
     timezone_display = timezone.replace('_', ' ').replace('America/', '').replace('Europe/', '').replace('Asia/', '')
     html_content = html_content.replace("{timezone_display}", timezone_display)
